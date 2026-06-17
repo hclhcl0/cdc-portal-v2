@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import getDb from '@/lib/db';
+import { clearDriveCache } from '@/lib/drive';
 
 function getTokenFromReq(request) {
   const { verifyToken } = require('@/lib/auth');
@@ -19,8 +20,10 @@ export async function GET(request) {
     const settings = {};
     
     rows.forEach(r => {
-      // Obscure password
+      // Obscure sensitive data
       if (r.key === 'smtp_pass' && r.value) {
+        settings[r.key] = '********';
+      } else if (r.key === 'gdrive_service_account_json' && r.value) {
         settings[r.key] = '********';
       } else {
         settings[r.key] = r.value;
@@ -45,10 +48,8 @@ export async function PUT(request) {
     const db = await getDb();
 
     for (const [key, value] of Object.entries(body)) {
-      if (key === 'smtp_pass' && value === '********') {
-        // Do not update password if it hasn't changed from the obscured value
-        continue;
-      }
+      if (key === 'smtp_pass' && value === '********') continue;
+      if (key === 'gdrive_service_account_json' && value === '********') continue;
       
       const existing = await db.get('SELECT key FROM settings WHERE key = ?', key);
       if (existing) {
@@ -57,6 +58,9 @@ export async function PUT(request) {
         await db.run('INSERT INTO settings (key, value) VALUES (?, ?)', key, String(value));
       }
     }
+
+    // Clear Google Drive cache so new settings are applied immediately
+    clearDriveCache();
 
     return NextResponse.json({ success: true });
   } catch (err) {

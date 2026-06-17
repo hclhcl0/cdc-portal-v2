@@ -9,6 +9,10 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState({
+    app_url: 'http://localhost:3000',
+    backup_keep_days: '30',
+    gdrive_folder_id: '',
+    gdrive_service_account_json: '',
     smtp_host: '',
     smtp_port: '587',
     smtp_secure: 'false',
@@ -79,8 +83,69 @@ export default function SettingsPage() {
         </div>
       </nav>
 
-      <div className={styles.adminContent} style={{ maxWidth: 700 }}>
+      <div className={styles.adminContent} style={{ maxWidth: 800 }}>
+        
+        {/* Hệ thống */}
         <div className="card">
+          <div className="card-header">
+            <h3><i className="fa-solid fa-server" style={{ color: 'var(--primary)', marginRight: 10 }} /> Cấu hình Hệ thống Chung</h3>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Các thiết lập cốt lõi của ứng dụng</span>
+          </div>
+          <div className="card-body">
+            <form onSubmit={saveSettings} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="form-label">Domain ứng dụng (App URL)</label>
+                <input className="form-control" value={settings.app_url} onChange={e => setSettings({...settings, app_url: e.target.value})} placeholder="VD: https://cdc.domain.com" required />
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>Dùng để tạo link tra cứu hồ sơ gửi qua email. Không có dấu / ở cuối.</span>
+              </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="form-label">Số ngày giữ file Backup Database</label>
+                <input className="form-control" type="number" value={settings.backup_keep_days} onChange={e => setSettings({...settings, backup_keep_days: e.target.value})} placeholder="30" required />
+              </div>
+              <div style={{ gridColumn: '1 / -1', marginTop: 10 }}>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? <><span className="spinner" /> Đang lưu...</> : <><i className="fa-solid fa-save" /> Lưu cấu hình</>}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Google Drive */}
+        <div className="card" style={{ marginTop: 24 }}>
+          <div className="card-header">
+            <h3><i className="fa-brands fa-google-drive" style={{ color: '#0F9D58', marginRight: 10 }} /> Cấu hình Google Drive</h3>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Lưu trữ hồ sơ và backup dữ liệu lên cloud</span>
+          </div>
+          <div className="card-body">
+            <form onSubmit={saveSettings} style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
+              <div className="form-group">
+                <label className="form-label">Google Drive Folder ID</label>
+                <input className="form-control" value={settings.gdrive_folder_id} onChange={e => setSettings({...settings, gdrive_folder_id: e.target.value})} placeholder="VD: 1B2a... XYZ" />
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>Lấy ID thư mục từ link Google Drive của bạn.</span>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Service Account JSON (Nội dung file JSON)</label>
+                <textarea 
+                  className="form-control" 
+                  rows={5} 
+                  value={settings.gdrive_service_account_json === '********' ? '' : settings.gdrive_service_account_json} 
+                  onChange={e => setSettings({...settings, gdrive_service_account_json: e.target.value})} 
+                  placeholder={settings.gdrive_service_account_json === '********' ? 'Đã lưu JSON key (Nhập mới để thay đổi)' : 'Paste toàn bộ nội dung file JSON vào đây...'} 
+                />
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>Nội dung file JSON được cấp bởi Google Cloud Service Account.</span>
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? <><span className="spinner" /> Đang lưu...</> : <><i className="fa-solid fa-save" /> Lưu cấu hình</>}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Email */}
+        <div className="card" style={{ marginTop: 24 }}>
           <div className="card-header">
             <h3><i className="fa-solid fa-envelope" style={{ color: 'var(--primary)', marginRight: 10 }} /> Cấu hình Gửi Email (SMTP)</h3>
             <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Cấu hình tài khoản để tự động gửi thông báo</span>
@@ -109,7 +174,7 @@ export default function SettingsPage() {
 
               <div className="form-group">
                 <label className="form-label">Mật khẩu (App Password)</label>
-                <input className="form-control" type="password" value={settings.smtp_pass} onChange={e => setSettings({...settings, smtp_pass: e.target.value})} placeholder="********" />
+                <input className="form-control" type="password" value={settings.smtp_pass === '********' ? '' : settings.smtp_pass} onChange={e => setSettings({...settings, smtp_pass: e.target.value})} placeholder={settings.smtp_pass === '********' ? '********' : ''} />
               </div>
 
               <div className="form-group" style={{ gridColumn: '1 / -1' }}>
@@ -132,6 +197,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Thanh toán */}
         <div className="card" style={{ marginTop: 24 }}>
           <div className="card-header">
             <h3><i className="fa-solid fa-building-columns" style={{ color: 'var(--success)', marginRight: 10 }} /> Cấu hình Thanh toán VietQR</h3>
